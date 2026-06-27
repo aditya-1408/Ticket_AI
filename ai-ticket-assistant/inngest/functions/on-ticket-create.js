@@ -6,8 +6,11 @@ import { sendMail } from "../../utils/mailer.js";
 import analyzeTicket from "../../utils/ai.js";
 
 export const onTicketCreated = inngest.createFunction(
-  { id: "on-ticket-created", retries: 2 },
-  { event: "ticket/created" },
+  {
+    id: "on-ticket-created",
+    retries: 2,
+    triggers: { event: "ticket/created" },
+  },
   async ({ event, step }) => {
     try {
       const { ticketId } = event.data;
@@ -15,7 +18,7 @@ export const onTicketCreated = inngest.createFunction(
       //fetch ticket from DB
       const ticket = await step.run("fetch-ticket", async () => {
         const ticketObject = await Ticket.findById(ticketId);
-        if (!ticket) {
+        if (!ticketObject) {
           throw new NonRetriableError("Ticket not found");
         }
         return ticketObject;
@@ -64,7 +67,7 @@ export const onTicketCreated = inngest.createFunction(
         return user;
       });
 
-      await setp.run("send-email-notification", async () => {
+      await step.run("send-email-notification", async () => {
         if (moderator) {
           const finalTicket = await Ticket.findById(ticket._id);
           await sendMail(
@@ -78,7 +81,7 @@ export const onTicketCreated = inngest.createFunction(
       return { success: true };
     } catch (err) {
       console.error("❌ Error running the step", err.message);
-      return { success: false }; 
+      return { success: false };
     }
   },
 );
